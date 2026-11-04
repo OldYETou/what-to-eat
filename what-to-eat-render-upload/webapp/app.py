@@ -69,6 +69,8 @@ class Generate(Model):
     request:MealRequest=Field(default_factory=MealRequest)
     parent_id:int|None=None
     feedback:str=Field(default='',max_length=1000)
+class TranslationBatch(Model):
+    job_ids:list[int]=Field(max_length=20)
 class RoomCreate(Model):
     name:str=Field(default='一起吃饭',min_length=1,max_length=40)
     mode:Literal['group_cook','group_takeout']='group_takeout'
@@ -97,6 +99,7 @@ def create_app(db_path=None,model_invoke=None,cooldown=8):
         CREATE TABLE IF NOT EXISTS rooms(id INTEGER PRIMARY KEY,code TEXT UNIQUE NOT NULL,name TEXT NOT NULL,host_id INTEGER NOT NULL REFERENCES users(id),mode TEXT NOT NULL,request TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1);
         CREATE TABLE IF NOT EXISTS members(room_id INTEGER REFERENCES rooms(id) ON DELETE CASCADE,user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,submission TEXT,PRIMARY KEY(room_id,user_id));
         CREATE TABLE IF NOT EXISTS jobs(id INTEGER PRIMARY KEY,user_id INTEGER REFERENCES users(id),room_id INTEGER REFERENCES rooms(id),revision INTEGER,status TEXT NOT NULL,input TEXT NOT NULL,result TEXT,errors TEXT,created REAL NOT NULL,parent_id INTEGER,feedback TEXT NOT NULL DEFAULT '');
+        CREATE TABLE IF NOT EXISTS job_translations(job_id INTEGER PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE,title TEXT,result TEXT);
         CREATE INDEX IF NOT EXISTS job_user_time ON jobs(user_id,created);
         ''')
     executor=ThreadPoolExecutor(max_workers=2,thread_name_prefix='meal')
@@ -115,6 +118,7 @@ def create_app(db_path=None,model_invoke=None,cooldown=8):
     app.state.db=db;app.state.invoke=model_invoke or invoke;app.state.pool=executor
     app.state.db_path=database
     login_attempts={};attempt_lock=threading.Lock()
+    translation_lock=threading.Lock()
     @app.middleware('http')
     async def guard(request,call_next):
         host=request.headers.get('host','').split(':')[0]
@@ -331,7 +335,14 @@ def create_app(db_path=None,model_invoke=None,cooldown=8):
             current_profile=json.loads(c.execute('SELECT profile FROM users WHERE id=?',(r['user_id'],)).fetchone()[0])
             old_profile=json.loads(r['input'])['profiles'][0];old_profile.pop('member_id',None)
             stale=current_profile!=old_profile
-        return dict(mode=json.loads(r['input']).get('mode'),id=r['id'],room_id=r['room_id'],status=r['status'],stale=stale,result=json.loads(r['result']) if r['result'] else None,errors=json.loads(r['errors'] or '[]'),created=r['created'],feedback=r['feedback'])
+        result=json.loads(r['result']) if r['result'] else None
+        cached=c.execute('SELECT title,result FROM job_translations WHERE job_id=?',(r['id'],)).fetchone()
+        if result and cached and cached['result']:result['display_en']=json.loads(cached['result'])
+        from takeout_nutrition import add_takeout_references
+        result=add_takeout_references(result)
+        title_en=(result or {}).get('display_en',{}).get('options',[{}])[0].get('title') if (result or {}).get('display_en',{}).get('options') else None
+        title_en=title_en or (cached['title'] if cached else None)
+        return dict(mode=json.loads(r['input']).get('mode'),id=r['id'],room_id=r['room_id'],status=r['status'],stale=stale,result=result,title_en=title_en,errors=json.loads(r['errors'] or '[]'),created=r['created'],feedback=r['feedback'])
     @app.get('/api/jobs/{jid}')
     def get_job(jid:int,u=Depends(current)):
         with db() as c:
@@ -345,6 +356,42 @@ def create_app(db_path=None,model_invoke=None,cooldown=8):
                 membership(c,room_id,u['id']);rows=c.execute('SELECT * FROM jobs WHERE room_id=? ORDER BY id DESC LIMIT 20',(room_id,)).fetchall()
             else:rows=c.execute('SELECT * FROM jobs WHERE user_id=? AND room_id IS NULL ORDER BY id DESC LIMIT 20',(u['id'],)).fetchall()
             return {'jobs':[serialize_job(c,r) for r in rows]}
+    def translation_row(c,jid,uid):
+        row=c.execute('SELECT * FROM jobs WHERE id=?',(jid,)).fetchone()
+        if not row:raise HTTPException(404,'找不到这条推荐')
+        visible_job(c,row,uid)
+        if row['status']!='done' or not row['result']:raise HTTPException(409,'这条记录没有可翻译的推荐')
+        return row
+    @app.post('/api/history/translate')
+    def translate_history(body:TranslationBatch,u=Depends(current)):
+        # Translate only missing list titles in one request. Check every row before calling the model.
+        with translation_lock:
+            with db() as c:
+                rows=[translation_row(c,jid,u['id']) for jid in dict.fromkeys(body.job_ids)]
+                jobs=[serialize_job(c,row) for row in rows]
+            missing=[j for j in jobs if not j['title_en'] and j['result'].get('options')]
+            if missing:
+                payload={'options':[{'title':j['result']['options'][0]['title']} for j in missing]}
+                try:translated=english_display(payload,app.state.invoke)
+                except Exception:raise HTTPException(503,'英文翻译暂不可用，请稍后重试')
+                with db() as c:
+                    for j,o in zip(missing,translated['options']):
+                        c.execute('INSERT INTO job_translations(job_id,title) VALUES(?,?) ON CONFLICT(job_id) DO UPDATE SET title=excluded.title',(j['id'],o['title']))
+            with db() as c:return {'titles':{str(jid):serialize_job(c,translation_row(c,jid,u['id']))['title_en'] for jid in dict.fromkeys(body.job_ids)}}
+    @app.post('/api/jobs/{jid}/translate')
+    def translate_job(jid:int,u=Depends(current)):
+        with translation_lock:
+            with db() as c:job=serialize_job(c,translation_row(c,jid,u['id']))
+            if not job['result'].get('display_en'):
+                original=copy.deepcopy(job['result']);original.pop('translation_unavailable',None)
+                for option in original.get('options',[]):
+                    for dish in option.get('dishes',[]):dish.pop('calorie_reference',None)
+                try:translated=english_display(original,app.state.invoke)
+                except Exception:raise HTTPException(503,'英文翻译暂不可用，请稍后重试')
+                title=translated.get('options',[{}])[0].get('title') if translated.get('options') else None
+                with db() as c:
+                    c.execute('INSERT INTO job_translations(job_id,title,result) VALUES(?,?,?) ON CONFLICT(job_id) DO UPDATE SET title=excluded.title,result=excluded.result',(jid,title,dump(translated)))
+            with db() as c:return serialize_job(c,translation_row(c,jid,u['id']))
     @app.get('/api/health')
     def health():return dict(ok=True,version='local-0.1',prompt_version='1.4')
     app.mount('/static',StaticFiles(directory=STATIC),name='static')

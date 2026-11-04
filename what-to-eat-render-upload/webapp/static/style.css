@@ -2,3 +2,37 @@
 @media(min-width:1400px){.main{padding-left:65px;padding-right:65px}}@media(max-width:1050px){.main{padding:28px}.layout{grid-template-columns:195px 1fr}.sidebar{padding:30px 17px}.grid-two{grid-template-columns:1fr}.hero .plate{width:100px;height:100px}.hero{padding:25px}.auth-story{padding:35px}.auth-story h1{font-size:36px}}@media(max-width:650px){.layout{display:block;padding-bottom:60px}.sidebar{position:fixed;top:auto;bottom:0;height:65px;padding:0;background:#fafaf4;border:0;border-top:1px solid var(--line);z-index:20;width:100%;display:block}.sidebar>.brand,.sidebar-bottom{display:none}.nav{margin:0;display:flex;justify-content:space-around;gap:0}.nav button{border-radius:0;padding:8px 10px;display:grid;gap:3px;justify-items:center;font-size:10px;min-width:65px}.nav button .symbol{font-size:19px}.main{padding:22px 18px 30px}.mobile-brand{display:block;font-weight:650;color:var(--green)}.topline{margin-bottom:25px}.hero{padding:22px;min-height:160px}.hero h1{font-size:26px}.hero p{font-size:12px}.hero .plate{display:none}.row{gap:11px}.panel{padding:21px 18px}.mode-choice{padding:13px 10px;gap:7px}.mode-choice .symbol{font-size:20px}.mode-choice small{font-size:10px}.auth{display:block;padding:25px 23px}.auth-story{min-height:0;padding:25px;margin-bottom:35px}.auth-story h1{font-size:26px;margin:25px 0 10px}.auth-story .plate,.auth-story .story-bottom{display:none}.auth-story p{font-size:12px}.auth-box{max-width:none;padding-bottom:20px}h1{font-size:28px}.meal-head{padding:18px}.meal-body{padding:18px}.title-row{align-items:start}.room-item,.history-item{padding:16px}.invite{font-size:23px}}
 
 #languageSwitch{position:fixed;top:10px;right:18px;z-index:50;display:flex;gap:3px;padding:4px;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 8px #233b3010}#languageSwitch button{border:0;background:transparent;color:var(--green);padding:7px 10px;border-radius:7px;font-size:12px}#languageSwitch button[aria-pressed="true"]{background:var(--green);color:white}.topline{padding-top:28px}html[lang="en"] .brand{font-size:19px;letter-spacing:0}html[lang="en"] .auth-story h1{font-size:40px}html[lang="en"] .mode-choice{min-width:0}html[lang="en"] .title-row{flex-wrap:wrap}html[lang="en"] .step{letter-spacing:0}html[lang="en"] .main,html[lang="en"] .panel{overflow-wrap:anywhere}@media(max-width:650px){.auth{padding-top:62px}.topline{padding-top:35px}.desktop-date{display:none}html[lang="en"] .auth-story h1{font-size:28px}html[lang="en"] .row{grid-template-columns:1fr}html[lang="en"] .nav button{padding:8px 4px;min-width:0;font-size:10px}#languageSwitch{right:12px}}
+
+/* Recommendation cards: concrete dishes lead; the dining direction is context. */
+.meal-card .meal-head{padding:16px 26px 0;gap:10px;border-bottom:0;align-items:center}
+.meal-card .meal-number{width:auto;height:auto;background:none;border-radius:0;font-size:12px;font-weight:650;color:#788075;font-variant-numeric:tabular-nums}
+.meal-context{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;font-size:12px;line-height:1.6;color:#6b7666}
+.meal-direction{font-weight:500}.meal-count{color:#788075;font-size:11px}
+.meal-direction+.meal-count{border-left:1px solid var(--line);padding-left:10px}
+.meal-card .meal-body{padding:12px 26px 22px;font-size:14px}
+.meal-card .dish{margin:0;padding:0 0 20px}
+.meal-card .dish+.dish{padding-top:20px;border-top:1px solid var(--line)}
+.meal-card .dish-title{font-size:26px;line-height:1.45;font-weight:750;letter-spacing:-.4px;margin:0 0 12px;color:var(--dark)}
+.meal-card .dish-title .hint{display:block;margin-top:7px;font-size:12px;font-weight:400;letter-spacing:0}
+.meal-card .dish .muted{font-size:14px;color:#65715f;line-height:1.8}
+.meal-card .dish ol{font-size:14px;line-height:1.9;color:#596653}
+.meal-card .ingredients span{font-size:12px;color:#65715f}
+.meal-card .portion{margin-top:0;padding-top:15px;font-size:13px;color:#65715f}
+.meal-explanation{border-top:1px solid var(--line);padding:14px 26px;background:#f9f9f3;color:#65715f;font-size:12px;line-height:1.8}
+.meal-explanation summary{cursor:pointer;width:fit-content;padding:3px 0;font-weight:500}
+.meal-explanation summary:focus-visible{outline:2px solid var(--green);outline-offset:4px;border-radius:3px}
+.meal-explanation p{margin:10px 0 4px;max-width:82ch}
+@media(max-width:650px){.meal-card .meal-head{padding:16px 18px 0}.meal-card .meal-body{padding:10px 18px 20px}.meal-card .dish-title{font-size:23px;letter-spacing:0}.meal-context{gap:7px}.meal-explanation{padding:12px 18px}}
+
+.dish-calories{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;margin:-2px 0 14px;color:#66745e;font-size:12px;line-height:1.8}.dish-calories strong{color:var(--green);font-size:15px;font-weight:600}.dish-calories span{color:#66745e}.calorie-missing{color:#788075}.takeout-calorie-note{line-height:1.9}
+
+/* A short first step; detailed controls stay available on demand. */
+.meal-picker{margin:0 0 22px}.field-caption{display:block;font-size:12px;color:#6b7666;margin-bottom:10px}
+.meal-chips{display:flex;gap:8px;flex-wrap:wrap}.meal-chip{position:relative;cursor:pointer;display:block}
+.meal-chip input{position:absolute;opacity:0;width:1px;height:1px}.meal-chip span{display:block;padding:8px 17px;border:1px solid transparent;border-radius:22px;background:#f1f2e9;color:#68745f;font-size:13px;line-height:1.5}
+.meal-chip input:checked+span{background:#e5eddf;border-color:#78936d;color:var(--green);font-weight:600}.meal-chip input:focus-visible+span{outline:2px solid var(--green);outline-offset:3px}
+.meal-thought{margin-bottom:20px}.meal-thought textarea{min-height:94px;font-size:14px}.budget-inline{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 18px}.budget-inline>label{font-size:13px;font-weight:550;flex-shrink:0}.budget-input{display:flex;align-items:center;gap:10px;max-width:270px;border:1px solid #dddfd1;border-radius:8px;background:#fffefa;padding:9px 12px;min-width:0}.budget-input:focus-within{outline:2px solid #b9caaa}.budget-input input{width:80px;min-width:0;border:0;outline:none;padding:2px;background:transparent;font-size:14px;color:var(--dark)}.budget-unit{font-size:11px;color:#788075;white-space:nowrap}
+.request-advanced{margin:0 0 22px;border-top:1px solid var(--line);padding-top:14px}.request-advanced>summary{cursor:pointer;font-size:12px;color:#6b7d62;line-height:1.8;width:fit-content;padding:4px 0}.request-advanced>summary:focus-visible{outline:2px solid var(--green);outline-offset:3px}.request-advanced-body{padding-top:18px}.request-advanced-body>.hint{margin:0 0 16px}.request-advanced-body .check{margin-bottom:0}
+@media(max-width:650px){.budget-inline{gap:8px;flex-wrap:wrap}.budget-input{max-width:100%;flex:1;justify-content:space-between}.budget-input input{width:65px}.meal-chip span{padding:8px 14px}.meal-chips{gap:7px}.meal-thought textarea{min-height:90px}html[lang="en"] .budget-inline>label{width:100%}html[lang="en"] .budget-input{max-width:none}}
+
+@media(max-width:650px){html[lang="en"] .meal-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}html[lang="en"] .meal-chip span{padding:8px 4px;font-size:12px;text-align:center;white-space:nowrap}}

@@ -14,11 +14,32 @@ const UI_EN = Object.fromEntries(`
 找不到房间，或你尚未加入|Room not found, or you have not joined it
 邀请码不存在，请检查后重试|Invitation code not found. Check it and try again.
 房间最多8人|A room can have up to 8 members
+资料保存在当前服务中|Your data is stored by this service
+正在翻译记录标题…|Translating saved title…
+英文翻译暂不可用，请稍后重试|English translation is temporarily unavailable. Please try again later.
+重试翻译|Retry translation
+推荐理由与价格参考|Why this option & price guide
+外食热量按常见份量粗略估算，仅供参考；实际以商家配方、用油和份量为准。共享菜请按实际食用量理解，不代表每人实际摄入。|Eating out calories are rough estimates for typical portions, for reference only. Actual values depend on the restaurant recipe, oil and portion size. Shared dishes do not represent each person’s actual intake.
+热量参考暂缺|Calorie reference unavailable
+下厨热量按食材表估算，外食提供常见份量的粗略热量参考。|Cooking calories use ingredient data. Eating out dishes show rough references for typical portions.
+下厨方案会比较热量目标；外食按常见份量显示粗略范围，仅供参考。|Cooking estimates are compared with your target. Eating out ranges are for typical portions and for reference only.
+下厨按食材表估算并比较目标区间；外食仅显示常见份量的粗略热量，不作个人达标判断。|Cooking estimates use ingredient data and are compared with your target. Eating out estimates use typical portions and do not assess your personal target.
+这顿想吃什么？|What would you like to eat?
+比如：想吃羊肉，清淡一点。没想法也可以直接生成。|e.g. Lamb, something light. No ideas? Just generate suggestions.
+这顿预算|Meal budget
+不限|No preference
+地区、币种与更多设置|Area, currency & more options
+说说想法就好|Just share an idea
+每人 · CNY|Each person · CNY
+每人 · HKD|Each person · HKD
+整餐 · CNY|Whole meal · CNY
+整餐 · HKD|Whole meal · HKD
+不设限|No limit
 吃什么|What to Eat
 正在准备餐桌…|Setting the table…
 今天的好心情，|A good day starts
 从吃什么开始。|with a good meal.
-自己下厨，或是点一份外卖。|Cook at home or order takeaway.
+自己下厨，或是在外面吃。|Cook at home or eat out.
 一个人的胃口，一群人的选择，都照顾到。|Find something for yourself or the whole group.
 把纠结留在这里，把时间留给好好吃饭。|Spend less time deciding and more time enjoying your meal.
 先认识一下你的胃口|Let's get to know your tastes
@@ -36,7 +57,7 @@ const UI_EN = Object.fromEntries(`
 去登录|Sign in
 注册一个账号|Create an account
 本地体验版 · 资料保存在这台电脑|Local edition · Your data stays on this computer
-热量由程序按食材表估算，外卖因缺少菜单数据不填数字。|Cooking calories are estimated from ingredient data. Takeaway calories are unavailable without menu data.
+热量由程序按食材表估算，外食因缺少菜单数据不填数字。|Cooking calories are estimated from ingredient data. Eating out calories are unavailable without menu data.
 主导航|Main navigation
 一个人吃|Just for me
 一起吃饭|Eat together
@@ -83,7 +104,7 @@ const UI_EN = Object.fromEntries(`
 按你的喜好挑几种，再慢慢选出最想吃的。|Explore a few ideas that suit your tastes.
 安排这一餐|Plan this meal
 01 / 用餐偏好|01 / Meal preferences
-点份外卖|Order takeaway
+在外面吃|Eat out
 常见餐食 · 点单组合|Meal ideas and combinations
 自己下厨|Cook at home
 手边食材 · 简单食谱|Your ingredients, simple recipes
@@ -92,7 +113,7 @@ const UI_EN = Object.fromEntries(`
 去修改 ↗|Edit ↗
 推荐会读取你的档案。本次对话中的调整，不会自动修改长期喜好。|Suggestions use your profile. Changes for this meal do not update your saved preferences.
 先有想法，再做决定|Explore before you decide
-外卖推荐常见餐食和点单组合，不连接真实店铺。|Takeaway suggestions are meal ideas, not live restaurant listings.
+提供常见餐食和点单组合建议，不连接真实店铺。|Eating out suggestions are meal ideas, not live restaurant listings.
 如果有过敏，请确认具体配料与制作过程。|If you have allergies, confirm ingredients and preparation methods.
 热量目标可保存；下厨方案会给出估算区间，并标出是否落在你的目标区间内。|Save a calorie target to compare it with estimated ranges for home-cooked meals.
 你的口味，值得被记住。|Your tastes, remembered.
@@ -117,7 +138,7 @@ const UI_EN = Object.fromEntries(`
 过敏食材|Allergens
 有已知过敏时填写，如花生、大豆|e.g. peanuts, soybeans
 单餐热量目标|Calorie target per meal
-下厨方案按食材表估算热量并给出区间；填了目标还会判定是否落在区间内，外卖不填数字。|Home-cooked meals include an estimated calorie range and a comparison with your target. Takeaway calories remain unavailable.
+下厨方案按食材表估算热量并给出区间；填了目标还会判定是否落在区间内，外食不填数字。|Home-cooked meals include an estimated calorie range and a comparison with your target. Eating out calories remain unavailable.
 目标下限（kcal）|Minimum target (kcal)
 目标上限（kcal）|Maximum target (kcal)
 保存我的口味|Save preferences
@@ -142,7 +163,7 @@ const UI_EN = Object.fromEntries(`
 已提交|Submitted
 待提交|Not submitted
 一起做饭，共享一份菜单|Cook together with a shared menu
-一起点外卖，找到共同的餐饮方向|Find takeaway ideas for everyone
+一起在外面吃，找到共同的餐饮方向|Find eating-out ideas for everyone
 返回房间列表|Back to rooms
 本次用餐需求|Your needs for this meal
 点击提交，将你的当前饮食档案带到这张餐桌。|Submit your current taste profile to this table.
@@ -163,7 +184,7 @@ const UI_EN = Object.fromEntries(`
 房间名称|Room name
 给这顿饭起个名字|Give this meal a name
 用餐方式|Dining mode
-一起点外卖|Order takeaway together
+一起在外面吃|Eat out together
 一起做饭|Cook together
 创建房间 ↗|Create room ↗
 朋友已经开好桌了？|Joining a friend's table?
@@ -175,11 +196,11 @@ const UI_EN = Object.fromEntries(`
 最近的个人推荐记录。共同方案在各自房间里查看。|Your recent personal suggestions. View group suggestions in their rooms.
 正在读取记录…|Loading history…
 共同做饭|Group cooking
-共同外卖|Group takeaway
+共同外出用餐|Group dining out
 进入餐桌 ↗|Open table ↗
 正在生成|Generating
 未生成可用方案|No usable suggestions
-外卖推荐|Takeaway suggestions
+在外面吃的推荐|Eating out suggestions
 查看 ↗|View ↗
 还没有用餐记录|No meal history yet
 去安排你的第一餐吧。|Plan your first meal.
@@ -219,11 +240,11 @@ function uiText(text){
  if(out===undefined){out=trimmed
  .replace(/^(\d+) 套方案$/,'$1 options').replace(/^本方向 (\d+) 项餐食$/,'$1 dishes in this option')
  .replace(/^1 dishes in this option$/,'1 dish in this option').replace(/^预计 (\d+) 分钟$/,'Estimated time: $1 minutes').replace(/^(\d+) 人$/,'$1 members')
- .replace(/ · 好好吃饭$/,' · Enjoy your meal').replace(/ · 自己下厨$/,' · Cook at home').replace(/ · 外卖推荐$/,' · Takeaway suggestions')
+ .replace(/ · 好好吃饭$/,' · Enjoy your meal').replace(/ · 自己下厨$/,' · Cook at home').replace(/ · 在外面吃的推荐$/,' · Eating out suggestions')
  .replace(/^喜欢 /,'Likes: ').replace(/^避开 /,'Avoid: ').replace(/ · 需补购/g,' · to buy').replace(/^需补购：/,'To buy: ')
  .replace(/ · 约 /g,' · approx. ').replace(/（在你的目标区间内）/g,' (within your target range)')
  .replace(/（与目标区间部分重叠）/g,' (partly overlaps your target range)').replace(/（偏离目标区间）/g,' (outside your target range)')
- .replace(/^共同做饭 · 邀请码 /,'Group cooking · Invitation code ').replace(/^共同外卖 · 邀请码 /,'Group takeaway · Invitation code ');
+ .replace(/^共同做饭 · 邀请码 /,'Group cooking · Invitation code ').replace(/^共同外出用餐 · 邀请码 /,'Group dining out · Invitation code ');
  }
  return text.replace(trimmed,out);
 }

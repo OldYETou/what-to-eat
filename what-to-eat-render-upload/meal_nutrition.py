@@ -430,7 +430,8 @@ def fill_nutrition(result: dict, input_data: dict) -> dict:
         for option in out.get("options", []) or []:
             for s in option.get("member_servings", []) or []:
                 _write_serving(s, None, f"营养模块内部错误（{type(exc).__name__}）", {}, "", [])
-    return out
+    from takeout_nutrition import add_takeout_references
+    return add_takeout_references(out)
 
 
 def strip_nutrition(result: dict) -> dict:
@@ -444,7 +445,10 @@ def strip_nutrition(result: dict) -> dict:
     out = copy.deepcopy(result)
     if not isinstance(out, dict):
         return out
+    out.pop("display_en",None)
     for option in out.get("options") or []:
+        for dish in option.get("dishes") or []:
+            dish.pop("calorie_reference",None)
         for s in option.get("member_servings") or []:
             s["kcal_min"] = None
             s["kcal_max"] = None

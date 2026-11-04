@@ -4,7 +4,7 @@ from meal_budget import budget_context
 
 ROLE_LABELS={'meal_set':'主餐','main':'主菜','vegetable':'配菜','soup':'汤','staple':'主食','dessert':'甜点','drink':'饮品'}
 
-PROTEINS={'牛肉','鸡肉','猪肉','鱼','鱼肉','鸭肉','鹅肉','鸡蛋','豆腐','大豆'}
+PROTEINS={'羊肉','牛肉','鸡肉','猪肉','鱼','鱼肉','鸭肉','鹅肉','鸡蛋','豆腐','大豆'}
 def protein_signature(candidate):
     return tuple(sorted(set(candidate.get('main_ingredients',[])) & PROTEINS))
 

@@ -4,7 +4,7 @@ from meal_validation_v13 import check_v13,KNOWN_LIKES
 from meal_validation import number
 
 MODES={'personal_cook','personal_takeout','group_cook','group_takeout'}
-ALIASES={'鱼肉':['鱼','鲭鱼','鲈鱼','三文鱼'],'鸡肉':['鸡胸肉','鸡腿肉'],
+ALIASES={'羊肉':['羊排','羊腿肉','羊肉片','羔羊肉'], '鱼肉':['鱼','鲭鱼','鲈鱼','三文鱼'],'鸡肉':['鸡胸肉','鸡腿肉'],
          '米饭':['大米','生米','白米饭'],'鸡蛋':['鸡蛋液','蛋液'],
          '大豆':['黄豆','豆腐','豆干','豆浆','豆皮'], '花生':['花生油','花生酱']}
 

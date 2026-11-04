@@ -63,6 +63,24 @@ DATA=[
  ('gd_breakfast_beef_cheungfun','牛肉肠粉','牛肉肠粉类','粤式粥粉面饭',['牛肉','大米'],False),
  ('gd_breakfast_egg_cheungfun','鸡蛋肠粉','鸡蛋肠粉类','粤式粥粉面饭',['鸡蛋','大米'],False)]
 
+# 羊肉餐型：普通正餐、早餐加餐和不同预算体验，均为点餐方向而非实际菜单。
+DATA += [
+ ('cn_lamb_noodles','羊肉汤面','羊肉汤面类','中式快餐',['羊肉','面条'],False),
+ ('cn_lamb_rice','孜然羊肉盖饭','孜然羊肉饭类','中式快餐',['羊肉','米饭'],False),
+ ('dinner_lamb_scallion_set','葱爆羊肉套餐','葱爆羊肉类','中式快餐',['羊肉','大葱','米饭','蔬菜'],False),
+ ('dinner_lamb_radish_set','羊肉炖萝卜套餐','羊肉炖萝卜类','中式快餐',['羊肉','白萝卜','米饭'],False),
+ ('dinner_lamb_cumin_set','孜然羊肉套餐','孜然羊肉套餐类','中式快餐',['羊肉','米饭','蔬菜'],False),
+ ('cn_lamb_hotpot_combo','羊肉火锅套餐','羊肉火锅类','中式快餐',['羊肉','蔬菜','米饭'],False),
+ ('jp_lamb_grill_combo','日式烤羊肉套餐','日式烤羊肉类','日式简餐',['羊肉','蔬菜','米饭'],False),
+ ('western_lamb_chops_combo','烤羊排套餐','烤羊排类','西式简餐',['羊肉','土豆','蔬菜'],False),
+ ('cn_lamb_feast','羊肉主题多菜套餐','羊肉多菜类','中式快餐',['羊肉','蔬菜','米饭'],False),
+ ('jp_lamb_courses','日式羊肉烧烤多道式套餐','羊肉烧烤多道式类','日式简餐',['羊肉','蔬菜','米饭'],False),
+ ('western_lamb_courses','羊排多道式套餐','羊排多道式类','西式简餐',['羊肉','土豆','蔬菜'],False),
+ ('breakfast_lamb_soup_bread','羊肉汤配烧饼','羊肉汤烧饼早餐类','中式快餐',['羊肉','面粉'],False),
+ ('breakfast_lamb_buns','羊肉包子配豆浆','羊肉包子早餐类','中式快餐',['羊肉','面粉','大豆'],False),
+ ('snack_lamb_bun','羊肉包子','羊肉包点加餐类','中式快餐',['羊肉','面粉'],False),
+]
+
 BREAKFAST_IDS={i for i,n,f,c,ingredients,fried in DATA if i.startswith(('breakfast_','gd_breakfast_'))}|{'cn_beef_fengan_soup','cn_beef_noodles','gd_fish_congee','gd_pork_congee'}
 SNACK_IDS={i for i,n,f,c,ingredients,fried in DATA if i.startswith('snack_')}
 DINNER_IDS={i for i,n,f,c,ingredients,fried in DATA if i.startswith('dinner_')}
@@ -74,9 +92,16 @@ EXPANDED_MEAL.update({'western_roast_chicken_combo','cn_chicken_hotpot_combo','j
 EXPERIENCE_MEAL.update({'western_chicken_courses','cn_chicken_feast','jp_chicken_courses'})
 MEAT_MAIN.update(EXPANDED_MEAL)
 MEAT_MAIN.update(EXPERIENCE_MEAL)
+EXPANDED_MEAL.update({'cn_lamb_hotpot_combo','jp_lamb_grill_combo','western_lamb_chops_combo'})
+EXPERIENCE_MEAL.update({'cn_lamb_feast','jp_lamb_courses','western_lamb_courses'})
+MEAT_MAIN.update(EXPANDED_MEAL|EXPERIENCE_MEAL)
+MEAT_MAIN.update({'cn_lamb_noodles','cn_lamb_rice'})
 MEAT_MAIN.update(DINNER_IDS)
 MEAT_MAIN.update({'gd_char_siu','gd_roast_duck','gd_roast_goose','gd_soy_chicken','gd_white_chicken','gd_beef_stir','gd_steamed_fish','gd_pork_tofu','gd_steam_chicken'})
 MEAL_STRUCTURE={
+ 'cn_lamb_feast':['羊肉主菜','不同做法羊肉配菜','时蔬','汤与主食'],
+ 'jp_lamb_courses':['羊肉烧烤','蔬菜配菜','主食','汤或小菜'],
+ 'western_lamb_courses':['前菜或汤','羊排主菜','时蔬配菜','甜点可询问'],
  'western_steak_courses':['前菜或汤','牛排主菜','时蔬配菜','甜点可询问'],
  'jp_yakiniku_courses':['不同部位的烧肉组合','蔬菜配菜','主食','汤或小菜'],
  'cn_beef_feast':['牛肉主菜','另一种做法的牛肉菜','时蔬','汤与主食'],
@@ -91,12 +116,13 @@ def current_food_intent(inp):
     request=inp.get('current_request',{})
     wanted=list(request.get('preferred_ingredients',[]))
     excluded=set(request.get('session_excluded_ingredients',[]))
-    foods=['鸡肉','牛肉','猪肉','鱼肉','豆腐','鸡蛋','粉干','面条']
+    foods=['羊肉','鸡肉','牛肉','猪肉','鱼肉','豆腐','鸡蛋','粉干','面条']
     for text in [request.get('additional_notes') or '',inp.get('latest_feedback') or '']:
         new=[]
         for food in foods:
-            negative=re.search(r'(?:不要|不吃|不想吃|别放)'+food,text)
-            positive=re.search(r'(?:想吃|要吃|改吃|换成|来点|来份|今天吃|这次吃)'+food,text)
+            terms=r'(?:羊肉|羊排|羔羊肉|羊腿肉)' if food=='羊肉' else re.escape(food)
+            negative=re.search(r'(?:不要|不吃|不想吃|别放)'+terms,text)
+            positive=re.search(r'(?:想吃|要吃|改吃|换成|来点|来份|今天吃|这次吃)'+terms,text)
             if negative:
                 excluded.add(food);wanted=[w for w in wanted if w!=food]
             elif positive:

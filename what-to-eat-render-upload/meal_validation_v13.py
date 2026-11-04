@@ -1,7 +1,7 @@
 """外卖偏好说明用已知主食材计算；不判断完整配料、口味或营养。"""
 from meal_validation_v12 import check_v12
 
-KNOWN_LIKES={'鸡肉','米饭','豆腐','鸡蛋','鱼肉','猪肉','牛肉','粉干','面条'}
+KNOWN_LIKES={'羊肉','羊排','鸡肉','米饭','豆腐','鸡蛋','鱼肉','猪肉','牛肉','粉干','面条'}
 
 def check_v13(obj,inp):
     checked=check_v12(obj,inp)
