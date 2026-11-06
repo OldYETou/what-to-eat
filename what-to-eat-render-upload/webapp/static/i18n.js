@@ -1,6 +1,13 @@
 'use strict';
 // Display-only localization. Form values and server enum values are never translated.
 const UI_EN = Object.fromEntries(`
+不喜欢|Dislikes
+辣度|Spice level
+本次想法|This meal
+未填写|Not specified
+提交本次需求后可查看口味|Tastes appear after this member submits their meal request.
+提交后，同桌成员可查看你本次提交的喜好、辣度和用餐想法。修改档案后需重新提交。|After submitting, room members can see your submitted tastes, spice level and meal notes. Submit again after changing your profile.
+
 喜欢|Likes:
 避开|Avoid:
 你|You

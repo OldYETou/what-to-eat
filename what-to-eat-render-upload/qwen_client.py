@@ -15,7 +15,8 @@ def invoke(messages):
         if len(found)!=1:raise ValueError('API凭证无效')
         key=found[0]
     body=dict(model=os.environ.get('QWEN_MODEL','qwen3.8-flash'),messages=messages,stream=False,max_tokens=7000,enable_thinking=False,response_format={'type':'json_object'})
-    req=urllib.request.Request('https://maas.qianwenaiapi.com/compatible-mode/v1/chat/completions',data=json.dumps(body,ensure_ascii=False).encode(),headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'})
+    base_url=os.environ.get('QWEN_BASE_URL','').strip() or ('https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1' if key.startswith('sk-sp-') else 'https://maas.qianwenaiapi.com/compatible-mode/v1')
+    req=urllib.request.Request(base_url.rstrip('/')+'/chat/completions',data=json.dumps(body,ensure_ascii=False).encode(),headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'})
     started=time.monotonic()
     with urllib.request.urlopen(req,timeout=100) as response:raw=json.load(response)
     return raw,raw['choices'][0]['message']['content'],round(time.monotonic()-started,2)

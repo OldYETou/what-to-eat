@@ -63,6 +63,7 @@ def check_menu(obj,inp,checked):
     if not plan.get('enabled') or checked['errors'] or obj.get('status')!='ok':return checked
     catalogue={c['candidate_id']:c for c in inp['takeout_candidates']}
     totals=[];directions=[];primary_proteins=[]
+    requested_dishes=set(inp['current_request'].get('requested_dish_ids',[]))
     for option in obj['options']:
         tag=option['id']
         if len(option['dishes'])>plan['max_total_dishes']:checked['errors'].append(tag+'：整套菜品过多，请按人数合并小份或共享菜')
@@ -71,6 +72,8 @@ def check_menu(obj,inp,checked):
             c=catalogue[dish['candidate_id']]
             selected.append((dish,c))
         primary_proteins.append([c for d,c in selected if c.get('course','meal_set')=='meal_set'])
+        if requested_dishes and not any(c['candidate_id'] in requested_dishes for d,c in selected if c.get('course','meal_set')=='meal_set'):
+            checked['errors'].append(tag+'：未提供本次明确指定的菜，不得用其他主餐或点单备注冒充满足')
         ids=[d['candidate_id'] for d in option['dishes']]
         if len(ids)!=len(set(ids)):checked['errors'].append(tag+'：同一菜品请合并份量，不重复列单')
         key=tuple(sorted((c['family'],tuple(sorted(d['served_to']))) for d,c in selected if c.get('course','meal_set') in ['meal_set','main']))
@@ -113,7 +116,7 @@ def check_menu(obj,inp,checked):
                 reference_only=True))
     # 只在没有本次指定食材、且可行池确有替代蛋白时检查三方向轮换。
     from takeout_candidates import current_food_intent
-    if inp['mode']=='personal_takeout' and len(primary_proteins)>=3 and not current_food_intent(inp)[0]:
+    if inp['mode']=='personal_takeout' and len(primary_proteins)>=3 and not current_food_intent(inp)[0] and not requested_dishes:
         shared=set.intersection(*(set().union(*(set(protein_signature(c)) for c in menu)) for menu in primary_proteins))
         for food in shared:
             if any(c.get('course')=='meal_set' and food not in protein_signature(c) for c in catalogue.values()):

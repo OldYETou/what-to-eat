@@ -36,3 +36,8 @@
 @media(max-width:650px){.budget-inline{gap:8px;flex-wrap:wrap}.budget-input{max-width:100%;flex:1;justify-content:space-between}.budget-input input{width:65px}.meal-chip span{padding:8px 14px}.meal-chips{gap:7px}.meal-thought textarea{min-height:90px}html[lang="en"] .budget-inline>label{width:100%}html[lang="en"] .budget-input{max-width:none}}
 
 @media(max-width:650px){html[lang="en"] .meal-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}html[lang="en"] .meal-chip span{padding:8px 4px;font-size:12px;text-align:center;white-space:nowrap}}
+
+/* Shared taste snapshots: readable cards, no collapsing on room polling. */
+.member-card{border:1px solid var(--line,#e2e4d9);border-radius:14px;padding:14px 16px;background:var(--paper,#fff);min-width:0}
+.member-card+.member-card{margin-top:12px}.member-card .member{border:0;padding:0;margin:0;gap:10px}.member-preferences{display:grid;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line,#e2e4d9)}
+.member-preference-row{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:start;gap:10px;font-size:13px}.member-preference-label{color:#7c867c;padding-top:3px}.member-preference-row .tags{display:flex;flex-wrap:wrap;gap:6px;margin:0}.member-preference-row .tag{background:#eff2e8;border-radius:6px;padding:3px 8px;overflow-wrap:anywhere}.member-meal-notes{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}.member-pending{margin:12px 0 0}.member-card .member>span:nth-child(2){min-width:0;overflow-wrap:anywhere}

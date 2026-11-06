@@ -195,7 +195,14 @@ def create_app(db_path=None,model_invoke=None,cooldown=8):
         room=membership(c,rid,uid)
         people=c.execute('SELECT u.id,u.username,m.submission FROM members m JOIN users u ON u.id=m.user_id WHERE room_id=? ORDER BY u.id',(rid,)).fetchall()
         room['request']=json.loads(room['request'])
-        room['members']=[dict(id=p['id'],username=p['username'],submitted=p['submission'] is not None,is_host=p['id']==room['host_id']) for p in people]
+        room['members']=[]
+        for person in people:
+            submission=json.loads(person['submission']) if person['submission'] else None
+            # 仅向同房间成员显示已提交的口味快照，不公开完整私人档案。
+            preferences=(submission.get('profile',{}).get('preferences',{}) if submission else {})
+            room['members'].append(dict(id=person['id'],username=person['username'],submitted=submission is not None,is_host=person['id']==room['host_id'],
+                shared_preferences=dict(likes=preferences.get('likes',[]),dislikes=preferences.get('dislikes',[]),spice=preferences.get('spice','不限')) if submission else None,
+                meal_notes=submission.get('notes','') if submission else None))
         return room
     @app.get('/api/rooms')
     def rooms(u=Depends(current)):

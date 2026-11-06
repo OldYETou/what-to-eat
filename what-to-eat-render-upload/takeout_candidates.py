@@ -110,6 +110,30 @@ MEAL_STRUCTURE={
  'jp_chicken_courses':['不同部位鸡肉烧烤','蔬菜','小菜','主食']}
 
 
+def current_dish_intent(inp):
+    """识别候选表中的具体菜名；最新反馈覆盖初始选择，否定不当成想吃。"""
+    import re
+    wanted=[]
+    aliases={'gd_beef_chow_fun':['干炒牛河','乾炒牛河','牛肉炒河粉','干炒牛肉河粉']}
+    for text in [inp.get('current_request',{}).get('additional_notes') or '',inp.get('latest_feedback') or '']:
+        found=[]
+        for cid,name,*_ in DATA:
+            for term in aliases.get(cid,[name]):
+                for match in re.finditer(re.escape(term),text):
+                    before=text[max(0,match.start()-12):match.start()]
+                    if re.search(r'(?:不要|不吃|不想吃|别放|不来|换掉|不选|别推荐)(?:再|这道|这个|一份|个|的|\s)*$',before):
+                        wanted=[x for x in wanted if x!=cid]
+                        continue
+                    # 明确要求、直接填写菜名，或上一明确要求并列的菜名。
+                    if re.search(r'(?:想吃|要吃|就吃|只吃|改吃|换成|改成|来点|来份|来一份|要|点|今天吃|这次吃)(?:一份|个|的|\s)*$',before) or text.strip()==term or (found and re.search(r'(?:或|或者|和|、)\s*$',before)):
+                        found.append(cid)
+        if found:wanted=list(dict.fromkeys(found))
+        elif current_food_intent({'current_request':{'additional_notes':text}})[0]:
+            # 最新明确改吃另一食材时解除旧的具体菜名，不锁死旧选择。
+            wanted=[]
+    return wanted
+
+
 def current_food_intent(inp):
     """有限食材表达解析；按本次初始要求→最新反馈更新，仅更改本次状态。"""
     import re
@@ -152,6 +176,12 @@ def prefer_personal_candidates(inp):
     profile=out['profiles'][0];hc=profile['hard_constraints']
     blocked=(hc.get('allergies') or [])+(hc.get('excluded_ingredients') or [])+list(session_excluded)
     choices=[c for c in out.get('takeout_candidates',[]) if not any(contains_food(b,i) for b in blocked for i in c['main_ingredients'])]
+    requested_dishes=current_dish_intent(out)
+    request['requested_dish_ids']=requested_dishes
+    if requested_dishes:
+        # 具体菜名优先于餐次/预算餐型、长期喜好及肉类主菜软排序。
+        out['takeout_candidates']=[c for c in choices if c['candidate_id'] in requested_dishes and not ('不吃辣' in profile['preferences'].get('spice','') and c['spicy_default'])]
+        return out
     if request.get('meat_focus'):
         choices=[c for c in choices if c['candidate_id'] in MEAT_MAIN]
     if '不吃辣' in profile['preferences'].get('spice',''):
@@ -205,6 +235,10 @@ def candidates_for(inp):
         if not any(i in allowed and any(contains_food(w,food) for w in wanted for food in ingredients) for i,n,f,c,ingredients,fried in DATA):
             # 该档没有本次食材时保留实际存在的选择，不能拿另一种肉冒充。
             allowed={i for i,n,f,c,ingredients,fried in DATA if any(contains_food(w,food) for w in wanted for food in ingredients)}
+    requested_dishes=current_dish_intent(inp) if inp.get('mode')=='personal_takeout' else []
+    if requested_dishes and not region['requested_cuisine']:
+        # 不用预算档或默认餐次排除用户已指定且表中存在的菜。
+        allowed=set(requested_dishes)
     rejected=set(inp.get('rejected_family_ids',[]))
     no_fried=inp.get('current_request',{}).get('exclude_fried',False)
     choices=[dict(candidate_id=i,name=n,family=f,cuisine_group=c,main_ingredients=ingredients,
