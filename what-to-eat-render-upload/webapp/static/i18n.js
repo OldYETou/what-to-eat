@@ -72,7 +72,7 @@ const UI_EN = Object.fromEntries(`
 用餐记录|Meal history
 退出|Sign out
 本地体验版|Local edition
-吃什么 · 个人与团队共同用餐|What to Eat · Meals for yourself and your group
+吃什么 · 个人与团队共同用餐|EAT WHAT · Meals for yourself and your group
 还没填写喜好|No preferences yet
 不限|No preference
 不吃辣|No spice
@@ -257,7 +257,7 @@ function uiText(text){
 }
 function localizeUI(){
  document.documentElement.lang=uiLanguage;
- document.title=uiLanguage==='en'?'What to Eat · Find your next meal':'吃什么 · 把选择留给胃口';
+ document.title=uiLanguage==='en'?'EAT WHAT · Find your next meal':'吃什么 · 把选择留给胃口';
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
  for(const node of nodes){if(node.parentElement?.closest('script,style,textarea,[translate="no"],#languageSwitch'))continue;
