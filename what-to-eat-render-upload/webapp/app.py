@@ -1,12 +1,12 @@
 """吃什么：只绑定本机的网页应用。"""
-import copy,hashlib,hmac,json,os,secrets,sqlite3,threading,time
+import asyncio,copy,hashlib,hmac,json,os,secrets,sqlite3,threading,time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager,asynccontextmanager
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 from fastapi import FastAPI,HTTPException,Request,Response,Depends
-from fastapi.responses import FileResponse,JSONResponse
+from fastapi.responses import FileResponse,JSONResponse,StreamingResponse
 from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.staticfiles import StaticFiles
@@ -102,6 +102,9 @@ def create_app(db_path=None,model_invoke=None,cooldown=8):
         CREATE TABLE IF NOT EXISTS job_translations(job_id INTEGER PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE,title TEXT,result TEXT);
         CREATE INDEX IF NOT EXISTS job_user_time ON jobs(user_id,created);
         ''')
+    with db() as c:
+        if 'progress' not in {r['name'] for r in c.execute('PRAGMA table_info(jobs)')}:
+            c.execute("ALTER TABLE jobs ADD COLUMN progress TEXT NOT NULL DEFAULT '{}'")
     executor=ThreadPoolExecutor(max_workers=2,thread_name_prefix='meal')
     @asynccontextmanager
     async def lifespan(app):
@@ -266,14 +269,19 @@ def create_app(db_path=None,model_invoke=None,cooldown=8):
         if any(x in feedback for x in ['换一批','换几个','换三个','换3个']):
             cat={x['candidate_id']:x for x in candidates_for(inp)}
             inp['rejected_family_ids']=list(set(inp.get('rejected_family_ids',[]))|{cat[d['candidate_id']]['family'] for o in previous.get('options',[]) for d in o['dishes'] if d.get('candidate_id') in cat})
+    def set_progress(jid,stage):
+        with db() as c:
+            c.execute("UPDATE jobs SET progress=? WHERE id=? AND status='running'",(dump(dict(stage=stage,updated=time.time())),jid))
     def perform(jid,inp,uid,rid,revision,profile_at_start):
         try:
-            result=generate_meal(inp,app.state.invoke)
+            result=generate_meal(inp,app.state.invoke,on_progress=lambda stage:set_progress(jid,stage))
             if result['status']=='checked' and inp.get('display_language')=='en':
+                set_progress(jid,'translating')
                 try:
                     result['result']['display_en']=english_display(result['result'],app.state.invoke)
                 except Exception:
                     result['result']['translation_unavailable']=True
+            set_progress(jid,'finalizing')
             with db() as c:
                 c.execute('BEGIN IMMEDIATE')
                 if rid:
@@ -301,6 +309,7 @@ def create_app(db_path=None,model_invoke=None,cooldown=8):
             inp.update(prefer_personal_candidates(inp))
         revision=inp['room']['revision'] if rid else None
         jid=c.execute('INSERT INTO jobs(user_id,room_id,revision,status,input,created,parent_id,feedback) VALUES(?,?,?,?,?,?,?,?)',(uid,rid,revision,'running',dump(inp),time.time(),parent_id,feedback)).lastrowid
+        c.execute('UPDATE jobs SET progress=? WHERE id=?',(dump(dict(stage='queued',updated=time.time())),jid))
         return jid,revision
     @app.post('/api/recommendations')
     def personal(body:Generate,u=Depends(current)):
@@ -342,20 +351,50 @@ def create_app(db_path=None,model_invoke=None,cooldown=8):
             current_profile=json.loads(c.execute('SELECT profile FROM users WHERE id=?',(r['user_id'],)).fetchone()[0])
             old_profile=json.loads(r['input'])['profiles'][0];old_profile.pop('member_id',None)
             stale=current_profile!=old_profile
-        result=json.loads(r['result']) if r['result'] else None
+        result=json.loads(r['result']) if r['result'] and r['status']=='done' else None
         cached=c.execute('SELECT title,result FROM job_translations WHERE job_id=?',(r['id'],)).fetchone()
         if result and cached and cached['result']:result['display_en']=json.loads(cached['result'])
         from takeout_nutrition import add_takeout_references
         result=add_takeout_references(result)
         title_en=(result or {}).get('display_en',{}).get('options',[{}])[0].get('title') if (result or {}).get('display_en',{}).get('options') else None
         title_en=title_en or (cached['title'] if cached else None)
-        return dict(mode=json.loads(r['input']).get('mode'),id=r['id'],room_id=r['room_id'],status=r['status'],stale=stale,result=result,title_en=title_en,errors=json.loads(r['errors'] or '[]'),created=r['created'],feedback=r['feedback'])
+        return dict(progress=json.loads(r['progress'] or '{}'),mode=json.loads(r['input']).get('mode'),id=r['id'],room_id=r['room_id'],status=r['status'],stale=stale,result=result,title_en=title_en,errors=json.loads(r['errors'] or '[]'),created=r['created'],feedback=r['feedback'])
     @app.get('/api/jobs/{jid}')
     def get_job(jid:int,u=Depends(current)):
         with db() as c:
             row=c.execute('SELECT * FROM jobs WHERE id=?',(jid,)).fetchone()
             if not row:raise HTTPException(404,'找不到这条推荐')
             visible_job(c,row,u['id']);return serialize_job(c,row)
+    @app.get('/api/jobs/{jid}/events')
+    def job_events(jid:int,request:Request,u=Depends(current)):
+        # Check access before starting HTTP 200, then recheck during the stream.
+        with db() as c:
+            row=c.execute('SELECT * FROM jobs WHERE id=?',(jid,)).fetchone()
+            if not row:raise HTTPException(404,'找不到这条推荐')
+            visible_job(c,row,u['id'])
+        async def events():
+            previous=None;heartbeat=time.monotonic()
+            while not await request.is_disconnected():
+                try:
+                    user=current(request)
+                    with db() as c:
+                        row=c.execute('SELECT * FROM jobs WHERE id=?',(jid,)).fetchone()
+                        if not row:raise HTTPException(404)
+                        visible_job(c,row,user['id'])
+                        terminal=row['status']!='running'
+                        data=serialize_job(c,row) if terminal else dict(id=jid,status='running',created=row['created'],progress=json.loads(row['progress'] or '{}'))
+                except HTTPException:
+                    yield 'event: access_lost\ndata: {}\n\n'
+                    return
+                payload=dump(data)
+                if terminal or payload!=previous:
+                    yield 'event: '+('complete' if terminal else 'progress')+'\ndata: '+payload+'\n\n'
+                    previous=payload;heartbeat=time.monotonic()
+                elif time.monotonic()-heartbeat>=10:
+                    yield ': keep-alive\n\n';heartbeat=time.monotonic()
+                if terminal:return
+                await asyncio.sleep(.3)
+        return StreamingResponse(events(),media_type='text/event-stream',headers={'Cache-Control':'no-cache, no-transform','X-Accel-Buffering':'no'})
     @app.get('/api/history')
     def history(room_id:int|None=None,u=Depends(current)):
         with db() as c:

@@ -8,8 +8,10 @@ from meal_menu import prepare_menu,check_menu
 from meal_nutrition import fill_nutrition,strip_nutrition
 ROOT=Path(__file__).resolve().parent
 
-def generate_meal(inp,invoke):
+def generate_meal(inp,invoke,on_progress=None):
     """invoke(messages)返回(raw, answer, seconds)，最多两次调用；失败不返回推荐。"""
+    progress=on_progress or (lambda stage: None)
+    progress('preparing')
     errors=input_errors(inp)
     if errors:
         return dict(status='stale_input' if 'stale_input' in errors else 'invalid_input',result=None,errors=errors,attempts=[])
@@ -38,12 +40,14 @@ def generate_meal(inp,invoke):
     attempts=[]
     for n in range(2):
         payload=snapshot if not n else dict(original_input=snapshot,previous_result=attempts[-1]['raw_parsed'],validation_errors=attempts[-1]['validation']['errors'])
+        progress('repairing' if n else 'generating')
         try:
             raw,answer,seconds=invoke([dict(role='system',content=system+('\n'+p['repair'] if n else '')),dict(role='user',content=json.dumps(payload,ensure_ascii=False))])
         except Exception as exc:
             # 不向日志或页面复制包含请求/凭证的原始异常信息。
             attempts.append(dict(error_type=type(exc).__name__))
             return dict(status='service_error',result=None,errors=['模型服务调用失败，请稍后重试'],attempts=attempts)
+        progress('checking')
         obj,checked=parse_and_check(answer,snapshot)
         checked=check_menu(obj,snapshot,checked)
         if not checked['errors'] and snapshot['current_request'].get('budget') is not None:
@@ -58,5 +62,6 @@ def generate_meal(inp,invoke):
         attempts.append(dict(raw_parsed=obj,raw_answer=answer,validation=checked,seconds=seconds,usage=raw.get('usage',{})))
         if not checked['errors']:
             # 校验全部通过后再算热量：模型只负责食材与份量，数字由程序按食材表折算。
+            progress('finalizing')
             return dict(status='checked',result=fill_nutrition(checked['result'],snapshot),errors=[],review_flags=checked['review_flags'],attempts=attempts)
     return dict(status='rejected',result=None,errors=attempts[-1]['validation']['errors'],attempts=attempts)
