@@ -24,3 +24,7 @@ Render：将本更新包内 what-to-eat-render-upload 文件夹上传至原仓�
 运行新增测试：python -m unittest test_live_progress -v
 
 前端测试：node test_live_progress_ui.js
+
+## 计时修复
+
+修复浏览器与服务器时钟偏差导致新任务从40秒等非零时长开始的问题。任务耗时由服务器计算，页面使用单调计时递增；刷新后恢复服务器返回的耗时。不直接相减浏览器和服务器的时间。已模拟正负40秒偏差及恢复42秒任务，测试通过。

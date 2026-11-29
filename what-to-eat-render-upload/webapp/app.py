@@ -358,7 +358,7 @@ def create_app(db_path=None,model_invoke=None,cooldown=8):
         result=add_takeout_references(result)
         title_en=(result or {}).get('display_en',{}).get('options',[{}])[0].get('title') if (result or {}).get('display_en',{}).get('options') else None
         title_en=title_en or (cached['title'] if cached else None)
-        return dict(progress=json.loads(r['progress'] or '{}'),mode=json.loads(r['input']).get('mode'),id=r['id'],room_id=r['room_id'],status=r['status'],stale=stale,result=result,title_en=title_en,errors=json.loads(r['errors'] or '[]'),created=r['created'],feedback=r['feedback'])
+        return dict(elapsed_seconds=max(0,int(time.time()-r['created'])),progress=json.loads(r['progress'] or '{}'),mode=json.loads(r['input']).get('mode'),id=r['id'],room_id=r['room_id'],status=r['status'],stale=stale,result=result,title_en=title_en,errors=json.loads(r['errors'] or '[]'),created=r['created'],feedback=r['feedback'])
     @app.get('/api/jobs/{jid}')
     def get_job(jid:int,u=Depends(current)):
         with db() as c:
@@ -382,7 +382,7 @@ def create_app(db_path=None,model_invoke=None,cooldown=8):
                         if not row:raise HTTPException(404)
                         visible_job(c,row,user['id'])
                         terminal=row['status']!='running'
-                        data=serialize_job(c,row) if terminal else dict(id=jid,status='running',created=row['created'],progress=json.loads(row['progress'] or '{}'))
+                        data=serialize_job(c,row) if terminal else dict(id=jid,status='running',elapsed_seconds=max(0,int(time.time()-row['created'])),created=row['created'],progress=json.loads(row['progress'] or '{}'))
                 except HTTPException:
                     yield 'event: access_lost\ndata: {}\n\n'
                     return
